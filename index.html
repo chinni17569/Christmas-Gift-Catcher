@@ -1,0 +1,339 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Christmas Gift Catcher 🎄</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    text-align: center;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(#092f24, #145c3d);
+    color: white;
+}
+
+h1 {
+    color: #ffdf70;
+    margin: 20px 5px;
+}
+
+.game {
+    max-width: 500px;
+    margin: auto;
+    padding: 15px;
+}
+
+.scoreboard {
+    display: flex;
+    justify-content: space-around;
+    background: white;
+    color: #b51e2b;
+    border-radius: 12px;
+    padding: 12px;
+    font-weight: bold;
+    font-size: 18px;
+    margin-bottom: 15px;
+}
+
+#playArea {
+    height: 400px;
+    background: linear-gradient(#bdeaff, #effaff);
+    border: 5px solid #e6c15b;
+    border-radius: 15px;
+    position: relative;
+    overflow: hidden;
+}
+
+#player {
+    position: absolute;
+    bottom: 8px;
+    left: 45%;
+    font-size: 45px;
+    z-index: 2;
+}
+
+.gift {
+    position: absolute;
+    top: 0;
+    font-size: 30px;
+}
+
+button {
+    background: #d32635;
+    color: white;
+    border: none;
+    padding: 13px 25px;
+    border-radius: 10px;
+    font-size: 17px;
+    margin: 15px 5px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #a51020;
+}
+
+#message {
+    font-size: 18px;
+    color: #ffdf70;
+    line-height: 1.7;
+}
+
+.instructions {
+    font-size: 14px;
+}
+
+#result {
+    display: none;
+    background: linear-gradient(#fff4ce, #ffffff);
+    color: #b51e2b;
+    padding: 25px 10px;
+    border-radius: 15px;
+    margin-top: 15px;
+    border: 3px solid #e6c15b;
+}
+
+#result h2 {
+    color: #d32635;
+    font-size: 27px;
+}
+
+#finalScore {
+    font-size: 25px;
+    font-weight: bold;
+    color: #145c3d;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>🎄 Christmas Gift Catcher 🎁</h1>
+
+<div class="game">
+
+    <div class="scoreboard">
+        <div>⭐ Score: <span id="score">0</span></div>
+        <div>⏰ Time: <span id="time">30</span></div>
+    </div>
+
+    <div id="playArea">
+        <div id="player">🎅</div>
+    </div>
+
+    <button id="startButton" onclick="startGame()">
+        🎮 Start Game
+    </button>
+
+    <p id="message">Catch as many gifts as possible!</p>
+
+    <div id="result">
+        <h2>🎉 CONGRATULATIONS! 🎉</h2>
+        <h3>🎄 Merry Christmas! 🎄</h3>
+        <p id="finalScore">🏆 Your Final Score: 0</p>
+        <p>🎁 Amazing! You did a great job!</p>
+        <button onclick="startGame()">🔄 Play Again</button>
+    </div>
+
+    <p class="instructions">
+        ⬅️ Use LEFT and RIGHT arrow keys ➡️
+        <br>
+        📱 Mobile: Touch and drag Santa!
+    </p>
+
+</div>
+
+<script>
+
+let score = 0;
+let time = 30;
+let gameRunning = false;
+
+let timer;
+let giftTimer;
+let falls = [];
+
+const area = document.getElementById("playArea");
+const player = document.getElementById("player");
+
+function movePlayer(x) {
+
+    let rect = area.getBoundingClientRect();
+
+    let position = x - rect.left - player.offsetWidth / 2;
+
+    position = Math.max(0, Math.min(
+        area.clientWidth - player.offsetWidth,
+        position
+    ));
+
+    player.style.left = position + "px";
+}
+
+document.addEventListener("keydown", function(e) {
+
+    if (!gameRunning) return;
+
+    let position = player.offsetLeft;
+
+    if (e.key === "ArrowLeft") {
+        player.style.left =
+            Math.max(0, position - 25) + "px";
+    }
+
+    if (e.key === "ArrowRight") {
+        player.style.left =
+            Math.min(
+                area.clientWidth - player.offsetWidth,
+                position + 25
+            ) + "px";
+    }
+
+});
+
+area.addEventListener("pointermove", function(e) {
+
+    if (gameRunning) {
+        movePlayer(e.clientX);
+    }
+
+});
+
+function startGame() {
+
+    clearInterval(timer);
+    clearInterval(giftTimer);
+
+    falls.forEach(clearInterval);
+    falls = [];
+
+    area.querySelectorAll(".gift").forEach(g => g.remove());
+
+    score = 0;
+    time = 30;
+    gameRunning = true;
+
+    document.getElementById("score").textContent = score;
+    document.getElementById("time").textContent = time;
+
+    document.getElementById("message").textContent =
+        "🎁 Catch the falling gifts!";
+
+    document.getElementById("result").style.display = "none";
+
+    document.getElementById("startButton").style.display = "none";
+
+    player.style.left = "45%";
+
+    giftTimer = setInterval(createGift, 700);
+
+    timer = setInterval(function() {
+
+        time--;
+
+        document.getElementById("time").textContent = time;
+
+        if (time <= 0) {
+            endGame();
+        }
+
+    }, 1000);
+
+}
+
+function createGift() {
+
+    if (!gameRunning) return;
+
+    const gift = document.createElement("div");
+
+    gift.className = "gift";
+    gift.textContent = "🎁";
+
+    gift.style.left =
+        Math.random() * (area.clientWidth - 35) + "px";
+
+    area.appendChild(gift);
+
+    let position = 0;
+
+    let fall = setInterval(function() {
+
+        if (!gameRunning) {
+            clearInterval(fall);
+            gift.remove();
+            return;
+        }
+
+        position += 4;
+
+        gift.style.top = position + "px";
+
+        let giftRect = gift.getBoundingClientRect();
+        let playerRect = player.getBoundingClientRect();
+
+        if (
+            giftRect.bottom >= playerRect.top &&
+            giftRect.left < playerRect.right &&
+            giftRect.right > playerRect.left &&
+            giftRect.top < playerRect.bottom
+        ) {
+
+            score++;
+
+            document.getElementById("score").textContent = score;
+
+            gift.remove();
+            clearInterval(fall);
+
+        }
+
+        if (position > area.clientHeight) {
+
+            gift.remove();
+            clearInterval(fall);
+
+        }
+
+    }, 30);
+
+    falls.push(fall);
+
+}
+
+function endGame() {
+
+    gameRunning = false;
+
+    clearInterval(timer);
+    clearInterval(giftTimer);
+
+    falls.forEach(clearInterval);
+    falls = [];
+
+    document.querySelectorAll(".gift").forEach(g => g.remove());
+
+    document.getElementById("message").textContent =
+        "🎅 Your Christmas Challenge is Complete!";
+
+    document.getElementById("finalScore").textContent =
+        "🏆 Your Final Score: " + score;
+
+    document.getElementById("result").style.display = "block";
+
+    document.getElementById("startButton").style.display = "none";
+
+}
+
+</script>
+
+</body>
+</html>
